@@ -899,6 +899,13 @@ export default function App() {
         {/* Lienzo del contenido: empieza justo debajo de la cabecera, para que
             el marco que lo separa de la barra lateral nazca donde ella acaba. */}
         <div className="relative flex min-w-0 flex-1 flex-col">
+          {/* Marco del lienzo: la única raya que lo separa de la barra lateral,
+              con la esquina interior bien redondeada para que la L de cabecera y
+              sidebar abrace al contenido. En móvil no hay sidebar, no se dibuja. */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 hidden rounded-tl-[1.75rem] border-t border-l border-line/10 lg:block"
+          />
           <main className={`mx-auto w-full ${contentMax} flex-1 space-y-6 px-4 py-5 sm:px-6`}>
             {view.kind === 'quests' ? (
               <QuestsView />

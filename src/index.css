@@ -217,6 +217,31 @@ a {
 }
 
 /*
+ * Esquina interior de la L que forman la cabecera y la barra lateral. Las dos
+ * son rectángulos, así que donde se tocan queda un ángulo recto por mucho que
+ * el marco del lienzo esté redondeado: en ese cuadradito asomaba el fondo del
+ * contenido, con la punta cuadrada por encima de la curva.
+ *
+ * Este parche lo rellena con el mismo cristal que .glass-bar y le recorta un
+ * cuarto de círculo del mismo radio que el marco, de modo que la L abrace la
+ * curva en vez de cortarla.
+ *
+ * Aquí sí hace falta mask-image, al contrario que en las barras: iOS Safari
+ * ignorará el blur en estos 28px, pero el tinte y la curva se mantienen.
+ */
+.glass-corner {
+  width: var(--radius-canvas);
+  height: var(--radius-canvas);
+  background-color: color-mix(in srgb, var(--t-glass) min(100%, calc(42% * var(--t-glass-op))), transparent);
+  backdrop-filter: blur(20px) saturate(200%);
+  mask-image: radial-gradient(
+    circle at 100% 100%,
+    transparent calc(var(--radius-canvas) - 0.5px),
+    #000 var(--radius-canvas)
+  );
+}
+
+/*
  * Cabecera pegajosa DENTRO de un panel que ya es cristal (detalle de tarea y
  * hoja de hábito en escritorio). El panel ya aporta su tinte; si la cabecera
  * usara otra capa completa (.glass-bar/.glass-strong) el tinte se duplicaría y

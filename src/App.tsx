@@ -746,7 +746,7 @@ export default function App() {
       {/* Sidebar fija en escritorio. Sin borde derecho: comparte cristal con la
           cabecera (ambas .glass-bar), así que las dos se leen como una sola
           superficie en L y nada las divide. */}
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 glass-bar p-3 lg:block">
+      <aside className="sticky top-0 z-20 hidden h-dvh w-64 shrink-0 glass-bar-tint p-3 lg:block">
         {sidebar}
       </aside>
 

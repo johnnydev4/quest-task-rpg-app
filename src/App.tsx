@@ -769,7 +769,14 @@ export default function App() {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-10 border-b border-line/10 glass-bar pt-[env(safe-area-inset-top)] lg:border-b-0">
+        <header className="sticky top-0 z-10 border-b border-line/10 pt-[env(safe-area-inset-top)] lg:border-b-0">
+          {/* Desenfoque de la barra. En escritorio se estira por debajo de la barra
+              lateral (-left-64, que va por encima con su z-20), así que las dos
+              comparten una única pasada de blur y lo que scrollea tras la cabecera
+              se difumina también en la esquina de la sidebar en vez de cortarse. */}
+          <div aria-hidden="true" className="glass-spread pointer-events-none absolute inset-0 -z-10 lg:-left-64" />
+          {/* Tinte, por encima del desenfoque y por debajo del texto. */}
+          <div aria-hidden="true" className="glass-bar-tint pointer-events-none absolute inset-0 -z-10" />
           <div className={`mx-auto w-full ${contentMax}`}>
           <div className="flex items-center gap-3 px-4 py-3.5 sm:px-6">
             <button

@@ -894,50 +894,148 @@ export default function App() {
           </div>
         </header>
 
-        <main className={`mx-auto w-full ${contentMax} flex-1 space-y-6 px-4 py-5 sm:px-6`}>
-          {view.kind === 'quests' ? (
-            <QuestsView />
-          ) : view.kind === 'ideas' ? (
-            <IdeasView />
-          ) : view.kind === 'habits' ? (
-            <HabitsView />
-          ) : view.kind === 'calendar' ? (
-            <CalendarView onOpenTask={setDetailId} />
-          ) : view.kind === 'study' ? (
-            <StudyView />
-          ) : view.kind === 'stats' ? (
-            <Suspense
-              fallback={
-                <div className="flex justify-center py-16">
-                  <div className="size-8 animate-spin rounded-full border-2 border-accent-500 border-t-transparent" aria-label={t('Loading stats', 'Cargando estadísticas')} />
-                </div>
-              }
-            >
-              <StatsView />
-            </Suspense>
-          ) : view.kind === 'today' ? (
-            <>
-              {/* MAIN QUEST de la semana: la tarea principal elegida cada lunes, encima de todo */}
-              <MainQuestCard />
-              {/* La misión de la semana destaca sobre las side quests (tareas normales) */}
-              {MISSIONS_ENABLED && <WeeklyQuestBanner onOpen={() => setView({ kind: 'quests' })} />}
-              {isEmpty && pendingHabits.length === 0 && daySections.length === 0 ? (
-                <div className="mx-auto mt-6 flex max-w-sm flex-col items-center gap-3 rounded-2xl px-6 py-8 text-center glass-strong">
-                  <p className="font-medium text-ink-dim">{t('Nothing for today', 'Nada para hoy')}</p>
-                  <p className="max-w-xs text-sm text-ink-muted">
-                    {t(
-                      'Add a task below and start gaining ground, one at a time.',
-                      'Añade una tarea abajo y empieza a ganar terreno, una a la vez.',
+        {/* Lienzo del contenido: empieza justo debajo de la cabecera, para que
+            el marco que lo separa de la barra lateral nazca donde ella acaba. */}
+        <div className="relative flex min-w-0 flex-1 flex-col">
+          <main className={`mx-auto w-full ${contentMax} flex-1 space-y-6 px-4 py-5 sm:px-6`}>
+            {view.kind === 'quests' ? (
+              <QuestsView />
+            ) : view.kind === 'ideas' ? (
+              <IdeasView />
+            ) : view.kind === 'habits' ? (
+              <HabitsView />
+            ) : view.kind === 'calendar' ? (
+              <CalendarView onOpenTask={setDetailId} />
+            ) : view.kind === 'study' ? (
+              <StudyView />
+            ) : view.kind === 'stats' ? (
+              <Suspense
+                fallback={
+                  <div className="flex justify-center py-16">
+                    <div className="size-8 animate-spin rounded-full border-2 border-accent-500 border-t-transparent" aria-label={t('Loading stats', 'Cargando estadísticas')} />
+                  </div>
+                }
+              >
+                <StatsView />
+              </Suspense>
+            ) : view.kind === 'today' ? (
+              <>
+                {/* MAIN QUEST de la semana: la tarea principal elegida cada lunes, encima de todo */}
+                <MainQuestCard />
+                {/* La misión de la semana destaca sobre las side quests (tareas normales) */}
+                {MISSIONS_ENABLED && <WeeklyQuestBanner onOpen={() => setView({ kind: 'quests' })} />}
+                {isEmpty && pendingHabits.length === 0 && daySections.length === 0 ? (
+                  <div className="mx-auto mt-6 flex max-w-sm flex-col items-center gap-3 rounded-2xl px-6 py-8 text-center glass-strong">
+                    <p className="font-medium text-ink-dim">{t('Nothing for today', 'Nada para hoy')}</p>
+                    <p className="max-w-xs text-sm text-ink-muted">
+                      {t(
+                        'Add a task below and start gaining ground, one at a time.',
+                        'Añade una tarea abajo y empieza a ganar terreno, una a la vez.',
+                      )}
+                    </p>
+                  </div>
+                ) : (
+                  sections.map((s, i) => (
+                    // Los momentos del día se intercalan justo antes de "Completadas
+                    // hoy": debajo de lo suelto de Hoy y encima de lo ya cumplido.
+                    <Fragment key={`${JSON.stringify(view)}-${s.key}`}>
+                      {s.key === 'done' && dayMoments}
+                      <TaskSection
+                        title={s.title}
+                        tasks={s.tasks}
+                        listsById={listsById}
+                        tagsById={tagsById}
+                        onOpen={setDetailId}
+                        collapsible={s.collapsible}
+                        showMoveToToday={s.showMoveToToday}
+                        showOverdueActions={s.showOverdueActions}
+                        hideTodayChip={s.hideTodayChip}
+                        action={i === firstSectionWithTasks ? taskSortMenu : undefined}
+                        onReorder={s.key === 'done' ? undefined : (ids) => void handleTaskReorder(ids)}
+                        onMoveToList={(listId, ids) => bulk.toList(listId, ids, 'task')}
+                        // El bloque "Hoy" recoge lo que no pertenece a ningún momento
+                        // del día y hace de zona para devolver ahí lo que se arrastre.
+                        zoneId={s.key === 'today' ? NO_DAY_SECTION : undefined}
+                        onDropOnZone={
+                          s.key === 'today' ? (zone, ids) => bulk.toDayZone(zone, ids, 'task') : undefined
+                        }
+                        // Con momentos creados, t('Today', 'Hoy') se queda visible aunque no
+                        // tenga nada: es la zona a la que devolver lo que salga de ellos.
+                        alwaysShow={s.key === 'today' && daySections.length > 0}
+                        emptyHint={
+                          s.key === 'today' && daySections.length > 0
+                            ? t('No time of day', 'Sin momento asignado')
+                            : undefined
+                        }
+                        // Los hábitos de hoy viven dentro de la propia sección "Hoy"
+                        leading={
+                          s.key === 'today' && habitsLoose.length > 0 ? (
+                            <PendingHabits habits={habitsLoose} zoneId={NO_DAY_SECTION} />
+                          ) : undefined
+                        }
+                      />
+                    </Fragment>
+                  ))
+                )}
+                {isEmpty && pendingHabits.length === 0 && daySections.length === 0 && dayMoments}
+                {/* Los hábitos ya cumplidos bajan al fondo de la pestaña */}
+                <HabitsDoneToday />
+              </>
+            ) : (
+              <>
+                {/* "Todas": barra propia con el filtro por listas y el orden. Se
+                    queda visible aunque el filtro vacíe el resultado. */}
+                {view.kind === 'all' && (
+                  <div className="flex flex-wrap items-center justify-end gap-2">
+                    <TaskSearch value={allSearch} onChange={setAllSearch} />
+                    <FilterMenu
+                      options={listFilterOptions}
+                      hidden={hiddenLists}
+                      onChange={changeHiddenLists}
+                      label={t('Lists', 'Listas')}
+                    />
+                    {taskSortMenu}
+                  </div>
+                )}
+                {isEmpty ? (
+                  <div className="mx-auto mt-6 flex max-w-sm flex-col items-center gap-3 rounded-2xl px-6 py-10 text-center glass-strong">
+                    <div className="flex size-14 items-center justify-center rounded-2xl glass-panel text-3xl">✨</div>
+                    {view.kind === 'all' && allSearch.trim() ? (
+                      <>
+                        <p className="font-medium text-ink-dim">{t('Nothing matches your search', 'Nada coincide con la búsqueda')}</p>
+                        <button
+                          onClick={() => setAllSearch('')}
+                          className="text-sm font-medium text-accent-400 transition-colors hover:text-accent-300"
+                        >
+                          {t('Clear search', 'Limpiar búsqueda')}
+                        </button>
+                      </>
+                    ) : view.kind === 'all' && hasListFilter ? (
+                      <>
+                        <p className="font-medium text-ink-dim">{t('Nothing with this filter', 'Nada con este filtro')}</p>
+                        <button
+                          onClick={() => changeHiddenLists(new Set())}
+                          className="text-sm font-medium text-accent-400 transition-colors hover:text-accent-300"
+                        >
+                          {t('Show all lists', 'Mostrar todas las listas')}
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <p className="font-medium text-ink-dim">{t('No tasks yet', 'Sin tareas aún')}</p>
+                        <p className="max-w-xs text-sm text-ink-muted">
+                          {t(
+                            'Add a task below and start gaining ground, one at a time.',
+                            'Añade una tarea abajo y empieza a ganar terreno, una a la vez.',
+                          )}
+                        </p>
+                      </>
                     )}
-                  </p>
-                </div>
-              ) : (
-                sections.map((s, i) => (
-                  // Los momentos del día se intercalan justo antes de "Completadas
-                  // hoy": debajo de lo suelto de Hoy y encima de lo ya cumplido.
-                  <Fragment key={`${JSON.stringify(view)}-${s.key}`}>
-                    {s.key === 'done' && dayMoments}
+                  </div>
+                ) : (
+                  sections.map((s, i) => (
                     <TaskSection
+                      key={`${JSON.stringify(view)}-${s.key}`}
                       title={s.title}
                       tasks={s.tasks}
                       listsById={listsById}
@@ -945,167 +1043,73 @@ export default function App() {
                       onOpen={setDetailId}
                       collapsible={s.collapsible}
                       showMoveToToday={s.showMoveToToday}
-                      showOverdueActions={s.showOverdueActions}
-                      hideTodayChip={s.hideTodayChip}
-                      action={i === firstSectionWithTasks ? taskSortMenu : undefined}
+                      // En "Todas" el orden ya vive en la barra de arriba.
+                      action={i === firstSectionWithTasks && view.kind !== 'all' ? taskSortMenu : undefined}
                       onReorder={s.key === 'done' ? undefined : (ids) => void handleTaskReorder(ids)}
                       onMoveToList={(listId, ids) => bulk.toList(listId, ids, 'task')}
-                      // El bloque "Hoy" recoge lo que no pertenece a ningún momento
-                      // del día y hace de zona para devolver ahí lo que se arrastre.
-                      zoneId={s.key === 'today' ? NO_DAY_SECTION : undefined}
-                      onDropOnZone={
-                        s.key === 'today' ? (zone, ids) => bulk.toDayZone(zone, ids, 'task') : undefined
-                      }
-                      // Con momentos creados, t('Today', 'Hoy') se queda visible aunque no
-                      // tenga nada: es la zona a la que devolver lo que salga de ellos.
-                      alwaysShow={s.key === 'today' && daySections.length > 0}
-                      emptyHint={
-                        s.key === 'today' && daySections.length > 0
-                          ? t('No time of day', 'Sin momento asignado')
-                          : undefined
-                      }
-                      // Los hábitos de hoy viven dentro de la propia sección "Hoy"
-                      leading={
-                        s.key === 'today' && habitsLoose.length > 0 ? (
-                          <PendingHabits habits={habitsLoose} zoneId={NO_DAY_SECTION} />
-                        ) : undefined
-                      }
                     />
-                  </Fragment>
-                ))
-              )}
-              {isEmpty && pendingHabits.length === 0 && daySections.length === 0 && dayMoments}
-              {/* Los hábitos ya cumplidos bajan al fondo de la pestaña */}
-              <HabitsDoneToday />
-            </>
-          ) : (
-            <>
-              {/* "Todas": barra propia con el filtro por listas y el orden. Se
-                  queda visible aunque el filtro vacíe el resultado. */}
-              {view.kind === 'all' && (
-                <div className="flex flex-wrap items-center justify-end gap-2">
-                  <TaskSearch value={allSearch} onChange={setAllSearch} />
-                  <FilterMenu
-                    options={listFilterOptions}
-                    hidden={hiddenLists}
-                    onChange={changeHiddenLists}
-                    label={t('Lists', 'Listas')}
-                  />
-                  {taskSortMenu}
-                </div>
-              )}
-              {isEmpty ? (
-                <div className="mx-auto mt-6 flex max-w-sm flex-col items-center gap-3 rounded-2xl px-6 py-10 text-center glass-strong">
-                  <div className="flex size-14 items-center justify-center rounded-2xl glass-panel text-3xl">✨</div>
-                  {view.kind === 'all' && allSearch.trim() ? (
-                    <>
-                      <p className="font-medium text-ink-dim">{t('Nothing matches your search', 'Nada coincide con la búsqueda')}</p>
-                      <button
-                        onClick={() => setAllSearch('')}
-                        className="text-sm font-medium text-accent-400 transition-colors hover:text-accent-300"
-                      >
-                        {t('Clear search', 'Limpiar búsqueda')}
-                      </button>
-                    </>
-                  ) : view.kind === 'all' && hasListFilter ? (
-                    <>
-                      <p className="font-medium text-ink-dim">{t('Nothing with this filter', 'Nada con este filtro')}</p>
-                      <button
-                        onClick={() => changeHiddenLists(new Set())}
-                        className="text-sm font-medium text-accent-400 transition-colors hover:text-accent-300"
-                      >
-                        {t('Show all lists', 'Mostrar todas las listas')}
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <p className="font-medium text-ink-dim">{t('No tasks yet', 'Sin tareas aún')}</p>
-                      <p className="max-w-xs text-sm text-ink-muted">
-                        {t(
-                          'Add a task below and start gaining ground, one at a time.',
-                          'Añade una tarea abajo y empieza a ganar terreno, una a la vez.',
-                        )}
-                      </p>
-                    </>
-                  )}
-                </div>
-              ) : (
-                sections.map((s, i) => (
-                  <TaskSection
-                    key={`${JSON.stringify(view)}-${s.key}`}
-                    title={s.title}
-                    tasks={s.tasks}
-                    listsById={listsById}
-                    tagsById={tagsById}
-                    onOpen={setDetailId}
-                    collapsible={s.collapsible}
-                    showMoveToToday={s.showMoveToToday}
-                    // En "Todas" el orden ya vive en la barra de arriba.
-                    action={i === firstSectionWithTasks && view.kind !== 'all' ? taskSortMenu : undefined}
-                    onReorder={s.key === 'done' ? undefined : (ids) => void handleTaskReorder(ids)}
-                    onMoveToList={(listId, ids) => bulk.toList(listId, ids, 'task')}
-                  />
-                ))
-              )}
-            </>
-          )}
-        </main>
-
-        {isTaskView && (
-          // Sin barra alrededor: el contenedor es transparente y sólo flotan el
-          // campo y el botón, que son los que llevan el cristal.
-          <div className="sticky bottom-0 z-10">
-            {/* Barra de la selección múltiple: recuerda qué se lleva y cómo
-                moverlo, y da la salida del modo. Flota sobre la captura rápida. */}
-            {selection.active && (
-              <div className="mx-auto w-full max-w-7xl px-4 sm:px-6">
-                <div
-                  className="flex items-center gap-3 rounded-2xl border border-accent-500/30 glass-strong px-4 py-2.5"
-                  style={{ animation: 'menu-pop 0.14s ease-out both' }}
-                  role="status"
-                >
-                  <span className="shrink-0 text-sm font-semibold text-ink">
-                    {selection.count === 0
-                      ? t('Nothing selected', 'Nada seleccionado')
-                      : t(`${selection.count} selected`, `${selection.count} seleccionad${selection.count === 1 ? 'o' : 'os'}`)}
-                  </span>
-                  <span className="min-w-0 flex-1 truncate text-xs text-ink-faint">
-                    {selection.count === 0
-                      ? t('Check tasks and habits to move them together', 'Marca tareas y hábitos para moverlos juntos')
-                      : t('Drag them together or edit them in bulk', 'Arrástralas juntas o edítalas en bloque')}
-                  </span>
-                  {(() => {
-                    const taskIds = selection.ids.filter((id) => selection.kindOf(id) === 'task')
-                    return taskIds.length > 0 ? <BulkTaskMenu ids={taskIds} onDone={() => selection.clear()} /> : null
-                  })()}
-                  <button
-                    onClick={() => selection.clear()}
-                    className="shrink-0 rounded-lg border border-line/10 px-2.5 py-1.5 text-xs font-medium text-ink-dim transition-colors hover:bg-ink/5 hover:text-ink"
-                  >
-                    {t('Done', 'Listo')}
-                  </button>
-                </div>
-              </div>
+                  ))
+                )}
+              </>
             )}
-            <div className="mx-auto w-full max-w-7xl px-4 pt-8 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6">
-              <QuickAdd
-                placeholder={
-                  view.kind === 'today'
-                    ? t('Add a task for today…', 'Añadir tarea para hoy…')
-                    : view.kind === 'upcoming'
-                      ? t('Add a task for tomorrow…', 'Añadir tarea para mañana…')
-                      : view.kind === 'list'
-                        ? t(`Add to ${currentList?.name ?? 'the list'}…`, `Añadir a ${currentList?.name ?? 'la lista'}…`)
-                        : view.kind === 'tag'
-                          ? t(`Add with #${currentTag?.name ?? 'tag'}…`, `Añadir con #${currentTag?.name ?? 'etiqueta'}…`)
-                          : t('Add a task…', 'Añadir tarea…')
-                }
-                lists={quickAddLists}
-                onAdd={handleQuickAdd}
-              />
+          </main>
+
+          {isTaskView && (
+            // Sin barra alrededor: el contenedor es transparente y sólo flotan el
+            // campo y el botón, que son los que llevan el cristal.
+            <div className="sticky bottom-0 z-10">
+              {/* Barra de la selección múltiple: recuerda qué se lleva y cómo
+                  moverlo, y da la salida del modo. Flota sobre la captura rápida. */}
+              {selection.active && (
+                <div className="mx-auto w-full max-w-7xl px-4 sm:px-6">
+                  <div
+                    className="flex items-center gap-3 rounded-2xl border border-accent-500/30 glass-strong px-4 py-2.5"
+                    style={{ animation: 'menu-pop 0.14s ease-out both' }}
+                    role="status"
+                  >
+                    <span className="shrink-0 text-sm font-semibold text-ink">
+                      {selection.count === 0
+                        ? t('Nothing selected', 'Nada seleccionado')
+                        : t(`${selection.count} selected`, `${selection.count} seleccionad${selection.count === 1 ? 'o' : 'os'}`)}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate text-xs text-ink-faint">
+                      {selection.count === 0
+                        ? t('Check tasks and habits to move them together', 'Marca tareas y hábitos para moverlos juntos')
+                        : t('Drag them together or edit them in bulk', 'Arrástralas juntas o edítalas en bloque')}
+                    </span>
+                    {(() => {
+                      const taskIds = selection.ids.filter((id) => selection.kindOf(id) === 'task')
+                      return taskIds.length > 0 ? <BulkTaskMenu ids={taskIds} onDone={() => selection.clear()} /> : null
+                    })()}
+                    <button
+                      onClick={() => selection.clear()}
+                      className="shrink-0 rounded-lg border border-line/10 px-2.5 py-1.5 text-xs font-medium text-ink-dim transition-colors hover:bg-ink/5 hover:text-ink"
+                    >
+                      {t('Done', 'Listo')}
+                    </button>
+                  </div>
+                </div>
+              )}
+              <div className="mx-auto w-full max-w-7xl px-4 pt-8 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6">
+                <QuickAdd
+                  placeholder={
+                    view.kind === 'today'
+                      ? t('Add a task for today…', 'Añadir tarea para hoy…')
+                      : view.kind === 'upcoming'
+                        ? t('Add a task for tomorrow…', 'Añadir tarea para mañana…')
+                        : view.kind === 'list'
+                          ? t(`Add to ${currentList?.name ?? 'the list'}…`, `Añadir a ${currentList?.name ?? 'la lista'}…`)
+                          : view.kind === 'tag'
+                            ? t(`Add with #${currentTag?.name ?? 'tag'}…`, `Añadir con #${currentTag?.name ?? 'etiqueta'}…`)
+                            : t('Add a task…', 'Añadir tarea…')
+                  }
+                  lists={quickAddLists}
+                  onAdd={handleQuickAdd}
+                />
+              </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       {/* Detalle de tarea en escritorio: panel lateral fijo (estilo To Do), todo queda visible */}

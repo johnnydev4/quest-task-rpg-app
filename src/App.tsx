@@ -894,16 +894,17 @@ export default function App() {
             </div>
           </div>
           </div>
+
+          {/* Cristal de la esquina: cuelga de la cabecera, que es pegajosa, así que
+              se queda clavado bajo ella en vez de irse con el scroll. Rellena el
+              ángulo recto que dejan cabecera y sidebar (dos rectángulos) para que
+              la L siga la curva en vez de asomar cuadrada por encima de ella. */}
+          <div aria-hidden="true" className="glass-corner pointer-events-none absolute top-full left-0 hidden lg:block" />
         </header>
 
         {/* Lienzo del contenido: empieza justo debajo de la cabecera, para que
             el marco que lo separa de la barra lateral nazca donde ella acaba. */}
         <div className="relative flex min-w-0 flex-1 flex-col">
-          {/* Cristal de la esquina: rellena el ángulo recto que dejan cabecera y
-              sidebar (dos rectángulos) para que la L siga la curva del marco en
-              vez de asomar cuadrada por encima de ella. */}
-          <div aria-hidden="true" className="glass-corner pointer-events-none absolute top-0 left-0 hidden lg:block" />
-
           {/* Marco del lienzo: la única raya que lo separa de la barra lateral,
               con la esquina interior bien redondeada para que la L de cabecera y
               sidebar abrace al contenido. En móvil no hay sidebar, no se dibuja. */}

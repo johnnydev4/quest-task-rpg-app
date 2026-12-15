@@ -29,6 +29,11 @@
   --color-danger: var(--t-danger);
   --color-ok: var(--t-ok);
   --color-info: var(--t-info);
+
+  /* Radio de la esquina interior en la que la cabecera y la barra lateral
+     abrazan el lienzo. Lo comparten el marco (rounded-tl-canvas) y el parche
+     .glass-corner, así que la curva y el cristal casan al pixel. */
+  --radius-canvas: 1.75rem;
 }
 
 :root {

@@ -904,7 +904,7 @@ export default function App() {
               sidebar abrace al contenido. En móvil no hay sidebar, no se dibuja. */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 hidden rounded-tl-[1.75rem] border-t border-l border-line/10 lg:block"
+            className="pointer-events-none absolute inset-0 hidden rounded-tl-canvas border-t border-l border-line/10 lg:block"
           />
           <main className={`mx-auto w-full ${contentMax} flex-1 space-y-6 px-4 py-5 sm:px-6`}>
             {view.kind === 'quests' ? (

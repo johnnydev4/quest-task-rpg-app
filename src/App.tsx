@@ -743,8 +743,10 @@ export default function App() {
           el usuario no tiene imagen propia (consulta ya resuelta a `null`) y si
           no ha desactivado el fondo animado en Ajustes. */}
       {view.kind === 'today' && bgBlobRaw === null && settings.animatedBg && <TodayBackground />}
-      {/* Sidebar fija en escritorio */}
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 border-r border-line/5 glass-bar p-3 lg:block">
+      {/* Sidebar fija en escritorio. Sin borde derecho: comparte cristal con la
+          cabecera (ambas .glass-bar), así que las dos se leen como una sola
+          superficie en L y nada las divide. */}
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 glass-bar p-3 lg:block">
         {sidebar}
       </aside>
 
@@ -767,7 +769,7 @@ export default function App() {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-10 border-b border-line/10 glass-bar pt-[env(safe-area-inset-top)]">
+        <header className="sticky top-0 z-10 border-b border-line/10 glass-bar pt-[env(safe-area-inset-top)] lg:border-b-0">
           <div className={`mx-auto w-full ${contentMax}`}>
           <div className="flex items-center gap-3 px-4 py-3.5 sm:px-6">
             <button

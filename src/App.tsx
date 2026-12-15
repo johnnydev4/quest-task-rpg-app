@@ -900,19 +900,20 @@ export default function App() {
               ángulo recto que dejan cabecera y sidebar (dos rectángulos) para que
               la L siga la curva en vez de asomar cuadrada por encima de ella. */}
           <div aria-hidden="true" className="glass-corner pointer-events-none absolute top-full left-0 hidden lg:block" />
+
+          {/* Marco del lienzo. Cuelga también de la cabecera, así que la raya se
+              queda quieta y sólo se mueve lo de dentro, que pasa por detrás. Alto
+              de pantalla completa: el borde izquierdo llega siempre hasta abajo.
+              En móvil no hay sidebar, no se dibuja. */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-full right-0 left-0 hidden h-dvh rounded-tl-canvas border-t border-l border-line/15 lg:block"
+          />
         </header>
 
         {/* Lienzo del contenido: empieza justo debajo de la cabecera, para que
             el marco que lo separa de la barra lateral nazca donde ella acaba. */}
-        <div className="relative flex min-w-0 flex-1 flex-col">
-          {/* Marco del lienzo: la única raya que lo separa de la barra lateral,
-              con la esquina interior bien redondeada para que la L de cabecera y
-              sidebar abrace al contenido. En móvil no hay sidebar, no se dibuja. */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 hidden rounded-tl-canvas border-t border-l border-line/15 lg:block"
-          />
-          <main className={`mx-auto w-full ${contentMax} flex-1 space-y-6 px-4 py-5 sm:px-6`}>
+        <div className="relative flex min-w-0 flex-1 flex-col">          <main className={`mx-auto w-full ${contentMax} flex-1 space-y-6 px-4 py-5 sm:px-6`}>
             {view.kind === 'quests' ? (
               <QuestsView />
             ) : view.kind === 'ideas' ? (

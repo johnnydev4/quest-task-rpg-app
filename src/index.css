@@ -203,17 +203,30 @@ a {
  * la BARRA misma, no en capas aparte. Lo que scrollea por debajo se difumina al
  * pasar bajo ella, que es el efecto "glassmorphism header".
  *
- * Nada de capas extra ni mask-image: una capa aparte se ve como una franja
- * suelta, e iOS Safari ignora backdrop-filter cuando hay mask-image.
+ * Nada de mask-image en las barras: iOS Safari ignora backdrop-filter cuando
+ * lo encuentra.
+ *
+ * El tinte y el desenfoque van en clases separadas porque la cabecera y la
+ * barra lateral comparten UNA sola capa de blur (.glass-spread). Con un
+ * backdrop-filter por barra, cada una desenfocaba sólo su trozo: lo que
+ * pasaba por detrás de la cabecera se difuminaba hasta el borde de la
+ * sidebar y ahí se cortaba en seco, dejando una raya difuminada en la unión.
  */
-.glass-bar {
+.glass-bar,
+.glass-bar-tint {
   /* 42% de tinte: por encima el cristal parece macizo y el efecto desaparece;
      por debajo, el texto que pasa detrás se vuelve legible. */
   background-color: color-mix(in srgb, var(--t-glass) min(100%, calc(42% * var(--t-glass-op))), transparent);
-  backdrop-filter: blur(20px) saturate(200%);
   box-shadow:
     inset 0 1px 0 0 color-mix(in srgb, #ffffff 8%, transparent),
     0 4px 12px -14px color-mix(in srgb, #000000 35%, transparent);
+}
+
+/* .glass-bar lleva su propio blur (paneles de detalle); .glass-spread es la
+   capa que lo presta a la cabecera y a la barra lateral a la vez. */
+.glass-bar,
+.glass-spread {
+  backdrop-filter: blur(20px) saturate(200%);
 }
 
 /*

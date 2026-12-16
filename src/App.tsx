@@ -304,6 +304,22 @@ export default function App() {
     }
   }, [view, listsRaw, tagsRaw, listsById, tagsById])
 
+  // Alto real de la cabecera, publicado como variable CSS. El lienzo lleva el
+  // mismo tinte que las barras y tiene que empezar justo donde ella acaba para
+  // no teñirla dos veces; la cabecera crece y encoge (barras de progreso, aviso
+  // de atrasadas, safe-area), así que se mide en vez de darla por fija.
+  const headerRef = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const el = headerRef.current
+    if (!el) return
+    const publish = () =>
+      document.documentElement.style.setProperty('--header-h', `${el.offsetHeight}px`)
+    publish()
+    const ro = new ResizeObserver(publish)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+
   const sod = startOfToday()
   const tomorrow = startOfDayOffset(1)
   const pending = tasks.filter((t) => !t.completed)
@@ -769,7 +785,7 @@ export default function App() {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-10 border-b border-line/10 pt-[env(safe-area-inset-top)] lg:border-b-0">
+        <header ref={headerRef} className="sticky top-0 z-10 border-b border-line/10 pt-[env(safe-area-inset-top)] lg:border-b-0">
           {/* Desenfoque de la barra. En escritorio se estira por debajo de la barra
               lateral (-left-64, que va por encima con su z-20), así que las dos
               comparten una única pasada de blur y lo que scrollea tras la cabecera

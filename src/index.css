@@ -213,10 +213,19 @@ a {
  * sidebar y ahí se cortaba en seco, dejando una raya difuminada en la unión.
  */
 .glass-bar,
-.glass-bar-tint {
+.glass-bar-tint,
+.glass-canvas {
   /* 42% de tinte: por encima el cristal parece macizo y el efecto desaparece;
      por debajo, el texto que pasa detrás se vuelve legible. */
   background-color: color-mix(in srgb, var(--t-glass) min(100%, calc(42% * var(--t-glass-op))), transparent);
+}
+
+/* El brillo de arriba y la sombra de abajo son de barra flotante. El lienzo
+   (.glass-canvas) comparte el tinte pero no los lleva: no flota sobre nada,
+   es el fondo de la aplicación, y así cabecera, barra lateral y contenido se
+   leen como un mismo color en vez de tres superficies distintas. */
+.glass-bar,
+.glass-bar-tint {
   box-shadow:
     inset 0 1px 0 0 color-mix(in srgb, #ffffff 8%, transparent),
     0 4px 12px -14px color-mix(in srgb, #000000 35%, transparent);

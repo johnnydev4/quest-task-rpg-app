@@ -239,6 +239,15 @@ a {
 }
 
 /*
+ * El lienzo no desenfoca —el contenido va por encima, no por detrás— pero sí
+ * satura igual que las barras. Sin esto el mismo tinte sobre el mismo fondo se
+ * veía más apagado que en ellas y el contenido parecía de otro color.
+ */
+.glass-canvas {
+  backdrop-filter: saturate(200%);
+}
+
+/*
  * Esquina interior de la L que forman la cabecera y la barra lateral. Las dos
  * son rectángulos, así que donde se tocan queda un ángulo recto por mucho que
  * el marco del lienzo esté redondeado: en ese cuadradito asomaba el fondo del

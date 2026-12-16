@@ -784,7 +784,15 @@ export default function App() {
         </div>
       )}
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="relative flex min-w-0 flex-1 flex-col">
+        {/* Lienzo: el mismo cristal que las barras, por debajo del contenido, para
+            que cabecera, barra lateral y contenido se lean como un solo color.
+            Arranca donde acaba la cabecera para no teñirla por partida doble, y no
+            se mete bajo los paneles de detalle porque vive dentro de la columna. */}
+        <div
+          aria-hidden="true"
+          className="glass-canvas pointer-events-none absolute inset-x-0 top-[var(--header-h,0px)] bottom-0 -z-10"
+        />
         <header ref={headerRef} className="sticky top-0 z-10 border-b border-line/10 pt-[env(safe-area-inset-top)] lg:border-b-0">
           {/* Desenfoque de la barra. En escritorio se estira por debajo de la barra
               lateral (-left-64, que va por encima con su z-20), así que las dos

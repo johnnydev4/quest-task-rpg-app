@@ -803,7 +803,7 @@ export default function App() {
               cuelga de la cabecera (pegajosa) y pasa por debajo de ella (z-20), así
               que la L entera es un único cristal. Sin esto la sidebar sólo lo tenía
               en su franja de arriba y a media altura cambiaba de color. */}
-          <div aria-hidden="true" className="glass-spread pointer-events-none absolute top-full -left-64 hidden h-dvh w-64 lg:block" />
+          <div aria-hidden="true" className="glass-spread pointer-events-none absolute top-full -left-64 hidden h-[calc(100dvh_-_var(--header-h,0px))] w-64 lg:block" />
           {/* Tinte, por encima del desenfoque y por debajo del texto. */}
           <div aria-hidden="true" className="glass-bar-tint pointer-events-none absolute inset-0 -z-10" />
           <div className={`mx-auto w-full ${contentMax}`}>
@@ -942,7 +942,7 @@ export default function App() {
               borde izquierdo llega siempre hasta abajo. En móvil no hay sidebar. */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute top-full right-0 left-0 hidden h-dvh rounded-tl-canvas border-t border-l border-line/15 lg:block"
+            className="pointer-events-none absolute top-full right-0 left-0 hidden h-[calc(100dvh_-_var(--header-h,0px))] rounded-tl-canvas border-t border-l border-line/15 lg:block"
           />
         </header>
 

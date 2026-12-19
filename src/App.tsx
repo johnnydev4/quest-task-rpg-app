@@ -304,19 +304,28 @@ export default function App() {
     }
   }, [view, listsRaw, tagsRaw, listsById, tagsById])
 
-  // Alto real de la cabecera, publicado como variable CSS. El lienzo lleva el
-  // mismo tinte que las barras y tiene que empezar justo donde ella acaba para
-  // no teñirla dos veces; la cabecera crece y encoge (barras de progreso, aviso
-  // de atrasadas, safe-area), así que se mide en vez de darla por fija.
+  // Caja del cristal del lienzo, publicada como variables CSS. Va fijo a la
+  // ventana para que su esquina redonda no se despegue de la cabecera al hacer
+  // scroll, así que necesita saber a qué altura acaba ella (crece y encoge con
+  // las barras de progreso, el aviso de atrasadas y el safe-area) y dónde
+  // empieza y acaba la columna (se estrecha al abrir un panel de detalle).
   const headerRef = useRef<HTMLElement>(null)
+  const columnRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    const el = headerRef.current
-    if (!el) return
-    const publish = () =>
-      document.documentElement.style.setProperty('--header-h', `${el.offsetHeight}px`)
+    const header = headerRef.current
+    const column = columnRef.current
+    if (!header || !column) return
+    const root = document.documentElement
+    const publish = () => {
+      root.style.setProperty('--header-h', `${header.offsetHeight}px`)
+      const box = column.getBoundingClientRect()
+      root.style.setProperty('--canvas-left', `${box.left}px`)
+      root.style.setProperty('--canvas-right', `${window.innerWidth - box.right}px`)
+    }
     publish()
     const ro = new ResizeObserver(publish)
-    ro.observe(el)
+    ro.observe(header)
+    ro.observe(column)
     return () => ro.disconnect()
   }, [])
 
@@ -784,14 +793,16 @@ export default function App() {
         </div>
       )}
 
-      <div className="relative flex min-w-0 flex-1 flex-col">
+      <div ref={columnRef} className="relative flex min-w-0 flex-1 flex-col">
         {/* Lienzo: el mismo cristal que las barras, por debajo del contenido, para
             que cabecera, barra lateral y contenido se lean como un solo color.
-            Arranca donde acaba la cabecera para no teñirla por partida doble, y no
-            se mete bajo los paneles de detalle porque vive dentro de la columna. */}
+            Fijo a la ventana y recortado en la esquina: así su curva cae siempre
+            sobre la del marco y el hueco lo rellena .glass-corner, sin que el
+            tinte se sume dos veces ahí. Empieza bajo la cabecera y acaba donde
+            acaba la columna, de modo que no se mete bajo los paneles de detalle. */}
         <div
           aria-hidden="true"
-          className="glass-canvas pointer-events-none absolute inset-x-0 top-[var(--header-h,0px)] bottom-0 -z-10"
+          className="glass-canvas pointer-events-none fixed top-[var(--header-h,0px)] right-[var(--canvas-right,0px)] bottom-0 left-[var(--canvas-left,0px)] -z-10 lg:rounded-tl-canvas"
         />
         <header ref={headerRef} className="sticky top-0 z-10 border-b border-line/10 pt-[env(safe-area-inset-top)] lg:border-b-0">
           {/* Desenfoque de la barra. En escritorio se estira por debajo de la barra

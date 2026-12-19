@@ -268,7 +268,11 @@ a {
   width: var(--radius-canvas);
   height: var(--radius-canvas);
   background-color: color-mix(in srgb, var(--t-glass) min(100%, calc(42% * var(--t-glass-op))), transparent);
-  backdrop-filter: blur(20px) saturate(200%);
+  /* Satura, pero NO desenfoca: en 28px un blur de 20px se difumina casi entero
+     contra sus propios bordes y el parche salía lavado, más claro que el resto
+     del cristal justo en la esquina. Saturar es punto a punto, no tiene bordes
+     que lavar, y deja la misma fórmula que el lienzo y la barra lateral. */
+  backdrop-filter: saturate(200%);
   mask-image: radial-gradient(
     circle at 100% 100%,
     transparent calc(var(--radius-canvas) - 0.5px),

@@ -239,11 +239,15 @@ a {
 }
 
 /*
- * El lienzo no desenfoca —el contenido va por encima, no por detrás— pero sí
- * satura igual que las barras. Sin esto el mismo tinte sobre el mismo fondo se
- * veía más apagado que en ellas y el contenido parecía de otro color.
+ * Sólo saturación, sin desenfoque: el lienzo y la barra lateral por debajo de
+ * la cabecera no tienen nada moviéndose por detrás, así que el blur no les
+ * aporta nada... y sí les quita: Chromium difumina cada capa contra su propio
+ * borde, de modo que el canto se aclara y en la unión aparecía una franja de
+ * otro color. Con sólo saturar, las dos superficies salen de la misma fórmula
+ * (tinte + saturación sobre el mismo fondo) y la junta es invisible.
  */
-.glass-canvas {
+.glass-canvas,
+.glass-vivid {
   backdrop-filter: saturate(200%);
 }
 

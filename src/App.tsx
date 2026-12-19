@@ -810,11 +810,11 @@ export default function App() {
               comparten una única pasada de blur y lo que scrollea tras la cabecera
               se difumina también en la esquina de la sidebar en vez de cortarse. */}
           <div aria-hidden="true" className="glass-spread pointer-events-none absolute inset-0 -z-10 lg:-left-64" />
-          {/* El mismo desenfoque, estirado hacia abajo por toda la barra lateral:
-              cuelga de la cabecera (pegajosa) y pasa por debajo de ella (z-20), así
-              que la L entera es un único cristal. Sin esto la sidebar sólo lo tenía
-              en su franja de arriba y a media altura cambiaba de color. */}
-          <div aria-hidden="true" className="glass-spread pointer-events-none absolute top-full -left-64 hidden h-[calc(100dvh_-_var(--header-h,0px))] w-64 lg:block" />
+          {/* La barra lateral, por debajo de la cabecera: cuelga de ella (pegajosa) y
+              pasa por debajo de la sidebar (z-20). Satura como el resto del cristal,
+              pero no desenfoca: ahí detrás no se mueve nada, y el blur sólo serviría
+              para aclarar su propio canto y marcar la unión con el lienzo. */}
+          <div aria-hidden="true" className="glass-vivid pointer-events-none absolute top-full -left-64 hidden h-[calc(100dvh_-_var(--header-h,0px))] w-64 lg:block" />
           {/* Tinte, por encima del desenfoque y por debajo del texto. */}
           <div aria-hidden="true" className="glass-bar-tint pointer-events-none absolute inset-0 -z-10" />
           <div className={`mx-auto w-full ${contentMax}`}>

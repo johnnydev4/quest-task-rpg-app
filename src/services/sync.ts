@@ -45,14 +45,50 @@ interface SyncRow {
 
 export type SyncState = 'syncing' | 'done' | 'error'
 
-function emitSync(state: SyncState): void {
-  window.dispatchEvent(new CustomEvent('quest:sync', { detail: { state } }))
+/** Último fallo de sincronización, con su hora. */
+export interface SyncTrouble {
+  message: string
+  at: number
 }
 
-export function onSync(handler: (state: SyncState) => void): () => void {
-  const listener = (e: Event) => handler((e as CustomEvent<{ state: SyncState }>).detail.state)
+const ERROR_KEY = 'quest-sync-error'
+
+function emitSync(state: SyncState, error?: string): void {
+  window.dispatchEvent(new CustomEvent('quest:sync', { detail: { state, error } }))
+}
+
+export function onSync(handler: (state: SyncState, error?: string) => void): () => void {
+  const listener = (e: Event) => {
+    const detail = (e as CustomEvent<{ state: SyncState; error?: string }>).detail
+    handler(detail.state, detail.error)
+  }
   window.addEventListener('quest:sync', listener)
   return () => window.removeEventListener('quest:sync', listener)
+}
+
+/**
+ * El último fallo se guarda en disco (no solo en memoria) porque el que importa
+ * suele verse en el móvil horas después, con la app recién abierta: sin esto la
+ * sincronización se paraba en silencio y desde fuera no había forma de saber si
+ * era la sesión, la red o una fila rechazada.
+ */
+export function lastSyncError(): SyncTrouble | null {
+  const raw = localStorage.getItem(ERROR_KEY)
+  if (!raw) return null
+  try {
+    const v = JSON.parse(raw) as SyncTrouble
+    return v && typeof v.message === 'string' ? v : null
+  } catch {
+    return null
+  }
+}
+
+function rememberError(message: string): void {
+  localStorage.setItem(ERROR_KEY, JSON.stringify({ message, at: Date.now() } satisfies SyncTrouble))
+}
+
+function forgetError(): void {
+  localStorage.removeItem(ERROR_KEY)
 }
 
 function stripLocal(item: Record<string, unknown>): Record<string, unknown> {
@@ -321,7 +357,14 @@ export async function syncNow(full = false): Promise<{ ok: boolean; error?: stri
   const {
     data: { session },
   } = await supabase.auth.getSession()
-  if (!session) return { ok: false, error: t('Sign in to sync', 'Inicia sesión para sincronizar') }
+  if (!session) {
+    // La sesión caduca o el navegador la borra (el móvil, sobre todo, tras días
+    // sin abrir la app). Antes se salía callando y parecía que todo iba bien.
+    const message = t('Signed out — sign in again to sync', 'Sesión cerrada — vuelve a entrar para sincronizar')
+    rememberError(message)
+    emitSync('error', message)
+    return { ok: false, error: message }
+  }
 
   syncing = true
   emitSync('syncing')
@@ -344,10 +387,12 @@ export async function syncNow(full = false): Promise<{ ok: boolean; error?: stri
       failure ??= asMessage(e)
     }
     if (failure) {
-      emitSync('error')
+      rememberError(failure)
+      emitSync('error', failure)
       return { ok: false, error: failure }
     }
     localStorage.setItem('quest-last-sync', String(Date.now()))
+    forgetError()
     emitSync('done')
     return { ok: true }
   } finally {

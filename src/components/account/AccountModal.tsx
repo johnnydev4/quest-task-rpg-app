@@ -1,7 +1,15 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { cloudConfigured, supabase } from '../../services/supabase'
-import { countPending, lastSyncAt, onSync, syncNow, type SyncState } from '../../services/sync'
+import {
+  countPending,
+  lastSyncAt,
+  lastSyncError,
+  onSync,
+  syncNow,
+  type SyncState,
+  type SyncTrouble,
+} from '../../services/sync'
 import { formatDateTime } from '../../lib/dates'
 import { Modal } from '../ui/Modal'
 import { t } from '../../lib/i18n'
@@ -19,6 +27,7 @@ export function AccountModal({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false)
   const [syncState, setSyncState] = useState<SyncState | null>(null)
   const [pending, setPending] = useState(0)
+  const [trouble, setTrouble] = useState<SyncTrouble | null>(() => lastSyncError())
 
   useEffect(() => {
     if (!supabase) return
@@ -31,6 +40,7 @@ export function AccountModal({ onClose }: { onClose: () => void }) {
     void countPending().then(setPending)
     return onSync((state) => {
       setSyncState(state)
+      setTrouble(lastSyncError())
       if (state === 'done') void countPending().then(setPending)
     })
   }, [])
@@ -109,6 +119,13 @@ VITE_SUPABASE_ANON_KEY=TU_CLAVE_ANON`}</pre>
                   : t('Not synced yet', 'Aún sin sincronizar')}
               {pending > 0 && ` · ${t(`${pending} pending changes`, `${pending} cambios pendientes`)}`}
             </p>
+            {/* El último fallo, a la vista: es lo primero que hace falta saber
+                cuando un dispositivo deja de ponerse al día con el otro. */}
+            {trouble && (
+              <p className="mt-2 text-xs text-warn">
+                {t('Last error', 'Último error')} ({formatDateTime(trouble.at)}): {trouble.message}
+              </p>
+            )}
           </div>
           <div className="flex flex-wrap gap-2">
             <button

@@ -296,6 +296,10 @@ async function pull(userId: string, full = false): Promise<void> {
   localStorage.setItem('quest-last-pull', String(maxTs))
 }
 
+function asMessage(e: unknown): string {
+  return e instanceof Error ? e.message : t('Sync error', 'Error de sincronización')
+}
+
 let syncing = false
 let pendingRetry = false
 
@@ -321,15 +325,31 @@ export async function syncNow(full = false): Promise<{ ok: boolean; error?: stri
 
   syncing = true
   emitSync('syncing')
+  let failure: string | undefined
   try {
-    await push(session.user.id)
-    await pull(session.user.id, full)
+    // Subida y bajada van por separado A PROPÓSITO. Antes compartían el mismo
+    // try y un fallo al subir (un adjunto que no entra, una fila rechazada, un
+    // corte a medias) se llevaba por delante la bajada: el dispositivo dejaba
+    // de recibir lo escrito en el otro, en silencio y hasta que se arreglase lo
+    // de subir. Lo que no se pueda subir se queda pendiente y se reintenta; eso
+    // no es motivo para no traer lo que ya está en el respaldo.
+    try {
+      await push(session.user.id)
+    } catch (e) {
+      failure = asMessage(e)
+    }
+    try {
+      await pull(session.user.id, full)
+    } catch (e) {
+      failure ??= asMessage(e)
+    }
+    if (failure) {
+      emitSync('error')
+      return { ok: false, error: failure }
+    }
     localStorage.setItem('quest-last-sync', String(Date.now()))
     emitSync('done')
     return { ok: true }
-  } catch (e) {
-    emitSync('error')
-    return { ok: false, error: e instanceof Error ? e.message : t('Sync error', 'Error de sincronización') }
   } finally {
     syncing = false
     if (pendingRetry) {

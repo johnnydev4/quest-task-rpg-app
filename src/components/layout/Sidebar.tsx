@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import type { List, Tag } from '../../db/types'
 import type { View } from '../../lib/view'
 import { useOnlineStatus } from '../../lib/useOnlineStatus'
+import { lastSyncError, onSync } from '../../services/sync'
 import { useSettings } from '../../lib/useSettings'
 import { MISSIONS_ENABLED } from '../../lib/features'
 import { playSidebarHover } from '../../lib/sound'
@@ -87,6 +88,11 @@ export function Sidebar({
   onOpenSettings,
 }: SidebarProps) {
   const online = useOnlineStatus()
+  // Un fallo de sincronización no tenía dónde verse salvo abriendo Ajustes →
+  // Cuenta y pulsando el botón. Aquí avisa solo, en la línea que ya informa del
+  // estado de la conexión.
+  const [syncTrouble, setSyncTrouble] = useState(() => lastSyncError())
+  useEffect(() => onSync(() => setSyncTrouble(lastSyncError())), [])
 
   return (
     <div className="flex h-full flex-col">
@@ -311,8 +317,25 @@ export function Sidebar({
 
       {/* En móvil el texto y el engranaje son más grandes (objetivo táctil cómodo); en escritorio, compactos */}
       <div className="mt-4 flex items-center gap-2 border-t border-line/5 px-3 pt-3 text-sm text-ink-faint lg:text-xs">
-        <span className={`size-2 rounded-full lg:size-1.5 ${online ? 'bg-ok' : 'bg-warn'}`} aria-hidden="true" />
-        <span className="min-w-0 flex-1 truncate">{online ? 'Online' : t('Offline — everything is saved locally', 'Offline — todo se guarda local')}</span>
+        <span
+          className={`size-2 rounded-full lg:size-1.5 ${online && !syncTrouble ? 'bg-ok' : 'bg-warn'}`}
+          aria-hidden="true"
+        />
+        {!online ? (
+          <span className="min-w-0 flex-1 truncate">
+            {t('Offline — everything is saved locally', 'Offline — todo se guarda local')}
+          </span>
+        ) : syncTrouble ? (
+          <button
+            onClick={onOpenSettings}
+            title={syncTrouble.message}
+            className="min-w-0 flex-1 truncate text-left text-warn underline-offset-2 hover:underline"
+          >
+            {t('Not syncing — see Account', 'Sin sincronizar — mira Cuenta')}
+          </button>
+        ) : (
+          <span className="min-w-0 flex-1 truncate">Online</span>
+        )}
         <button
           onClick={onOpenSettings}
           aria-label={t('Settings', 'Ajustes')}

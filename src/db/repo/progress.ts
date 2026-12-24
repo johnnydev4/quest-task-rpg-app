@@ -8,6 +8,17 @@ import { t } from '../../lib/i18n'
 
 const PROFILE_ID = 'me'
 
+/**
+ * Perfil de partida cuando aún no hay ninguno en este dispositivo.
+ *
+ * Nace con `updatedAt: 0` A PROPÓSITO (igual que DEFAULT_SETTINGS): es un
+ * perfil inventado, no una partida, y no debe ganarle a nada. Con la hora
+ * actual sí ganaba: basta abrir la app en un navegador nuevo —o después de que
+ * el móvil se quede sin almacenamiento— y completar cualquier cosa antes de la
+ * primera bajada para que este perfil en blanco sea el más reciente, suba, y
+ * deje TODOS los dispositivos en nivel 1 con 0 XP. Con el sello a cero, el
+ * perfil de verdad que esté en el respaldo gana siempre.
+ */
 async function ensureProfile(): Promise<PlayerProfile> {
   const existing = await db.profile.get(PROFILE_ID)
   if (existing) return existing
@@ -20,7 +31,7 @@ async function ensureProfile(): Promise<PlayerProfile> {
     xpDay: null,
     xpToday: 0,
     achievements: [],
-    updatedAt: Date.now(),
+    updatedAt: 0,
     syncStatus: 'pending',
   }
   await db.profile.add(fresh)

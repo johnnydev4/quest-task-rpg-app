@@ -250,7 +250,14 @@ async function push(userId: string): Promise<void> {
 
   // Todo subido: marca como sincronizado y retira SOLO las lápidas de esta
   // pasada (una eliminación hecha mientras se subía no se pierde).
+  //
+  // Solo se marca lo que de verdad ha subido. Si una entidad perdió el empate
+  // contra su propio borrado, darla por sincronizada la dejaba fuera de futuras
+  // subidas con una versión que el respaldo no tiene; sigue pendiente, y la
+  // bajada la retira o la corrige en la pasada siguiente.
+  const uploaded = new Set(unique.filter((r) => !r.deleted).map((r) => `${r.table_name}|${r.id}`))
   for (const p of pushed) {
+    if (!uploaded.has(`${p.table}|${p.id}`)) continue
     await db.table(p.table).update(p.id, { syncStatus: 'synced' })
   }
   await db.tombstones.bulkDelete(tombstones.map((t) => t.id))

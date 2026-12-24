@@ -330,7 +330,7 @@ async function pull(userId: string, full = false): Promise<void> {
       const table = row.table_name as TableName
       if (!TABLES.includes(table)) continue
       const local = (await db.table(table).get(row.id)) as
-        | { updatedAt?: number; overdueNoticeDay?: string | null }
+        | { updatedAt?: number; overdueNoticeDay?: string | null; totalXp?: number }
         | undefined
 
       if (row.deleted) {
@@ -342,6 +342,14 @@ async function pull(userId: string, full = false): Promise<void> {
       // pantalla, y al tocarla salía otra vez como dato Y como borrado en la
       // misma subida, que es justo el empate que Postgres rechaza.
       if ((graves.get(`${table}|${row.id}`) ?? -1) >= row.updated_at) continue
+      // Un perfil en blanco no pisa uno con progreso, por muy nuevo que sea su
+      // sello. Es el reinicio de nivel que se veía de vez en cuando: un
+      // dispositivo recién estrenado creaba su perfil de partida, lo subía por
+      // ser el más reciente, y de ahí bajaba a todos. Entre dos perfiles con XP
+      // sigue mandando la hora; esto solo frena el caso "0 XP contra progreso".
+      if (table === 'profile' && ((row.data?.totalXp as number) ?? 0) === 0 && (local?.totalXp ?? 0) > 0) {
+        continue
+      }
       // LWW: lo local más nuevo gana y se re-subirá en el próximo push.
       if (local && (local.updatedAt ?? 0) >= row.updated_at) {
         await keepLaterNoticeDay(table, local, row)

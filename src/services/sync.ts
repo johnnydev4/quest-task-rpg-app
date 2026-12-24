@@ -307,6 +307,10 @@ async function pull(userId: string, full = false): Promise<void> {
   const stored = Number(localStorage.getItem('quest-last-pull') ?? 0)
   let cursor = full ? 0 : stored
   let maxTs = stored
+  // Lápidas locales que aún no han subido, leídas de una vez (son pocas).
+  const graves = new Map(
+    (await db.tombstones.toArray()).map((g) => [`${g.table}|${g.id}`, g.deletedAt]),
+  )
 
   for (;;) {
     const { data, error } = await supabase!
@@ -333,6 +337,11 @@ async function pull(userId: string, full = false): Promise<void> {
         if (!local || (local.updatedAt ?? 0) <= row.updated_at) await db.table(table).delete(row.id)
         continue
       }
+      // Lo borrado aquí y aún sin subir no revive. El respaldo todavía tiene la
+      // entidad —la lápida no ha salido— así que la bajada la devolvía a la
+      // pantalla, y al tocarla salía otra vez como dato Y como borrado en la
+      // misma subida, que es justo el empate que Postgres rechaza.
+      if ((graves.get(`${table}|${row.id}`) ?? -1) >= row.updated_at) continue
       // LWW: lo local más nuevo gana y se re-subirá en el próximo push.
       if (local && (local.updatedAt ?? 0) >= row.updated_at) {
         await keepLaterNoticeDay(table, local, row)

@@ -348,6 +348,10 @@ async function pull(userId: string, full = false): Promise<void> {
       // ser el más reciente, y de ahí bajaba a todos. Entre dos perfiles con XP
       // sigue mandando la hora; esto solo frena el caso "0 XP contra progreso".
       if (table === 'profile' && ((row.data?.totalXp as number) ?? 0) === 0 && (local?.totalXp ?? 0) > 0) {
+        // Y además se repara el respaldo: ignorarlo salvaba este dispositivo,
+        // pero el perfil en blanco seguía ahí arriba esperando a reiniciar al
+        // siguiente. Se re-sella el de aquí para que suba y lo sustituya.
+        await db.profile.update(row.id, { updatedAt: Date.now(), syncStatus: 'pending' })
         continue
       }
       // LWW: lo local más nuevo gana y se re-subirá en el próximo push.

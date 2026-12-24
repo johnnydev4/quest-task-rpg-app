@@ -142,6 +142,35 @@ async function remoteStamps(
  * `pending` y la bajada posterior lo reemplaza por la versión buena (que ya
  * llega marcada como `synced`).
  */
+/**
+ * Una misma entidad no puede viajar dos veces en el mismo upsert: Postgres
+ * aborta con "ON CONFLICT DO UPDATE command cannot affect row a second time" y
+ * la subida ENTERA se queda sin hacer, una y otra vez, hasta que se deshaga el
+ * empate a mano.
+ *
+ * Y el empate se da solo: basta borrar algo mientras hay una subida en marcha
+ * (lo pendiente se lee antes que las lápidas), o que una bajada reviva una
+ * entidad cuya eliminación aún no se había subido y luego se toque. Entonces la
+ * misma fila sale como dato y como borrado.
+ *
+ * Se queda una sola: la del sello más reciente. A igualdad gana el dato vivo,
+ * que es lo menos destructivo; lo que pierda se resuelve en la siguiente
+ * pasada, cuando la bajada traiga la versión buena.
+ */
+function collapse(rows: SyncRow[]): SyncRow[] {
+  const byKey = new Map<string, SyncRow>()
+  for (const row of rows) {
+    const key = `${row.table_name}|${row.id}`
+    const seen = byKey.get(key)
+    const wins =
+      !seen ||
+      row.updated_at > seen.updated_at ||
+      (row.updated_at === seen.updated_at && seen.deleted && !row.deleted)
+    if (wins) byKey.set(key, row)
+  }
+  return [...byKey.values()]
+}
+
 async function push(userId: string): Promise<void> {
   const pending: { table: TableName; item: Record<string, unknown>; updatedAt: number }[] = []
   for (const table of TABLES) {
@@ -213,8 +242,9 @@ async function push(userId: string): Promise<void> {
     })
   }
 
-  for (let i = 0; i < rows.length; i += 200) {
-    const { error } = await supabase!.from('sync_items').upsert(rows.slice(i, i + 200))
+  const unique = collapse(rows)
+  for (let i = 0; i < unique.length; i += 200) {
+    const { error } = await supabase!.from('sync_items').upsert(unique.slice(i, i + 200))
     if (error) throw new Error(error.message)
   }
 
